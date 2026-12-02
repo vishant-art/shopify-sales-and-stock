@@ -60,6 +60,7 @@ Use the bundled script. It wraps `shopify store execute`, uses the current respo
 ```bash
 node scripts/shopifyql.mjs <name>.myshopify.com "<ShopifyQL>"
 node scripts/shopifyql.mjs <name>.myshopify.com "<ShopifyQL>" --csv
+SHOPIFY_STORE=<name>.myshopify.com node scripts/shopifyql.mjs "<ShopifyQL>"   # store from an env var
 ```
 
 ### Daily sales in one country
@@ -88,7 +89,7 @@ Hours are in the store timezone. If your store returns a parse error on `hour`, 
 - By region: `GROUP BY billing_region`.
 - Monthly overview: `SHOW gross_sales, discounts, returns, net_sales, total_sales, orders GROUP BY month SINCE -13m ORDER BY month`.
 
-Columns that work: `gross_sales, discounts, returns, net_sales, total_sales, orders`. Columns that do not exist (do not waste a call): `ordered_item_quantity`, `net_quantity`, `payment_method_name`, `variant_title`.
+Columns that worked in our tests: `gross_sales, discounts, returns, net_sales, total_sales, orders`. Columns that returned errors in our tests (do not waste a call): `ordered_item_quantity`, `net_quantity`, `payment_method_name`, `variant_title`.
 
 If you write the GraphQL yourself: there is no `... on TableResponse` fragment any more, `rows` replaced `rowData`, and `parseErrors` is a plain string list with no subfields.
 
@@ -101,7 +102,7 @@ If you write the GraphQL yourself: there is no `... on TableResponse` fragment a
 | `net_sales` | After discounts and returns, before shipping and tax | Margin work |
 
 Why two columns:
-- Meta books the cart value when the pixel fires and never learns about refunds or returns. `total_sales` is net of returns, so it will always look short of Meta. Use `gross_sales` when the question is "is the pixel counting correctly?" In one store, Meta and `gross_sales` matched within 1.4%.
+- Meta books the cart value when the pixel fires and never learns about refunds or returns. `total_sales` is net of returns, so it will always look short of Meta. Use `gross_sales` when the question is "is the pixel counting correctly?" In stores where the pixel works, Meta and `gross_sales` usually land within a few percent of each other.
 - Returns and discounts are real money lost. When the question is "are the ads paying for themselves?", use `total_sales`.
 - Returns are dated to the day the refund was processed, not the order date. Over a single week or month the return figure can look odd (monthly return rates above 100% happen). Lifetime totals are exact.
 
